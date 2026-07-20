@@ -6,26 +6,40 @@ cd "$(dirname "$0")"
 REPORT_FILE="security_report.txt"
 ZAP_HTML_REPORT="docs/zap_vulnerability_report.html"
 
+# DYNAMIC PARSING: Extract Target App URL and ZAP proxy settings straight from the .env file
+if [ -f .env ]; then
+    TARGET_APP_URL=$(grep -E "^JUICE_SHOP_URL=" .env | cut -d'=' -f2- | tr -d '\r')
+    ZAP_HOST=$(grep -E "^ZAP_PROXY_HOST=" .env | cut -d'=' -f2 | tr -d '\r')
+    ZAP_PORT=$(grep -E "^ZAP_PROXY_PORT=" .env | cut -d'=' -f2 | tr -d '\r')
+fi
+
+# Clean up hash-routing URL anchors to show a clean Base Target App URL in reports
+CLEAN_BASE_URL=$(echo "$TARGET_APP_URL" | sed 's/\/#\/login//g')
+
+# Fallback values if environment configurations return an empty string
+ZAP_HOST=${ZAP_HOST:-127.0.0.1}
+ZAP_PORT=${ZAP_PORT:-8080}
+CLEAN_BASE_URL=${CLEAN_BASE_URL:-"Dynamic Lab Environment Target"}
+
 clear
 echo "======================================================================"
 echo "          🔒 APPSEC AUTOMATION SUITE: REGRESSION PIPELINE 🔒          "
 echo "======================================================================"
 
-# 1. Start OWASP ZAP in Headless Daemon Mode
-echo "[*] Launching headless OWASP ZAP core engine in background..."
-# -daemon starts ZAP without GUI, -config disables the API key for easier local testing
-zaproxy -daemon -port 8080 -config api.disablekey=true > /dev/null 2>&1 &
+# 1. Start OWASP ZAP in Headless Daemon Mode matching your target environment parameter
+echo "[*] Launching headless OWASP ZAP core engine on dynamic target: $ZAP_HOST:$ZAP_PORT..."
+zaproxy -daemon -host "$ZAP_HOST" -port "$ZAP_PORT" -config api.disablekey=true > /dev/null 2>&1 &
 ZAP_PID=$!
 
 echo "[*] Waiting for ZAP proxy initialization (15-second grace period)..."
 sleep 15
 
-# Initialize clean format logs
+# Initialize clean format logs using ONLY the dynamic values read from your env file
 echo "======================================================================" > $REPORT_FILE
 echo "          🔒 APPLICATION SECURITY AUTOMATED RECOGNITION REPORT         " >> $REPORT_FILE
 echo "======================================================================" >> $REPORT_FILE
 echo "Generated On: $(date)" >> $REPORT_FILE
-echo "Target Environment VM: http://192.168.64.24:3000" >> $REPORT_FILE
+echo "Target Target Application: $CLEAN_BASE_URL" >> $REPORT_FILE
 echo "----------------------------------------------------------------------" >> $REPORT_FILE
 
 echo "----------------------------------------------------------------------"
@@ -56,10 +70,24 @@ else
 fi
 echo "======================================================================" >> $REPORT_FILE
 
-# 2. Extract OWASP ZAP HTML Report via REST API call
-echo "[*] Selenium automation complete. Querying ZAP API for HTML vulnerability report..."
+# Automated Sync Wait Verification Loop for Passive Scanning Completion
+echo "[*] Selenium automation complete. Waiting for passive scans to settle..."
+while true; do
+    RECORDS=$(curl -s "http://$ZAP_HOST:$ZAP_PORT/JSON/pscan/view/recordsToScan/")
+    COUNT=$(echo "$RECORDS" | grep -o -E '"recordsToScan":"?[0-9]+"' | grep -o -E '[0-9]+' | head -n 1)
+    
+    if [ -z "$COUNT" ] || [ "$COUNT" -eq 0 ]; then
+        echo "[+] ZAP engine queue dropped to 0 records. Processing completed!"
+        break
+    fi
+    echo "[*] Passive queue actively processing: $COUNT records left. Waiting..."
+    sleep 3
+done
+
+# 2. Extract ZAP HTML Report matching configuration tracking parameters
+echo "[*] Querying ZAP Reporting Engine for dynamic HTML artifact..."
 mkdir -p docs
-curl -s "http://127.0.0" > $ZAP_HTML_REPORT
+curl -s "http://$ZAP_HOST:$ZAP_PORT/OTHER/reports/other/report/?template=traditional-html&theme=light" > $ZAP_HTML_REPORT
 
 # 3. Gracefully terminate background ZAP process
 echo "[*] Tearing down background security proxy engine..."

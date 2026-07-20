@@ -1,8 +1,8 @@
 ======================================================================
           🔒 APPLICATION SECURITY AUTOMATED RECOGNITION REPORT         
 ======================================================================
-Generated On: Thu Jul 16 11:13:43 AM EDT 2026
-Target Environment VM: http://192.168.64.24:3000
+Generated On: Mon Jul 20 03:14:16 PM EDT 2026
+Target Target Application: http://192.168.64.24:3000/
 ----------------------------------------------------------------------
 ## TEST CASE 02: SENSITIVE DATA EXPOSURE (JWT LEAK)
 STATUS: 💚 PASSED (Secure)

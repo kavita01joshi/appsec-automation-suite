@@ -18,6 +18,10 @@ TARGET_URL = os.getenv("JUICE_SHOP_URL")
 TEST_USER = os.getenv("TEST_USERNAME")
 TEST_PASS = os.getenv("TEST_PASSWORD")
 
+# FETCH FROM .ENV: Dynamic host and port parameters
+ZAP_HOST = os.getenv("ZAP_PROXY_HOST")
+ZAP_PORT = os.getenv("ZAP_PROXY_PORT")
+
 def decode_jwt_payload(token_string):
     """Splits a standard JWT string and decodes the payload block cleanly."""
     try:
@@ -40,10 +44,9 @@ def test_jwt_data_exposure():
     options.add_argument("--incognito")
     
     
-    # NEW: Route all traffic through OWASP ZAP proxy server listener port
-    PROXY_SERVER = "127.0.0.1:8080"
-    options.add_argument(f"--proxy-server=http://{PROXY_SERVER}")
-    # Tell Chromium to ignore ZAP's local self-signed SSL certificate prompts
+    # DYNAMIC CONFIGURATION: No hardcoded proxy settings here
+    PROXY_STRING = f"http://{ZAP_HOST}:{ZAP_PORT}"
+    options.add_argument(f"--proxy-server={PROXY_STRING}")
     options.add_argument("--ignore-certificate-errors")
     
     chrome_driver_path = "/usr/bin/chromedriver"

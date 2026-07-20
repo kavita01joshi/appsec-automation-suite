@@ -16,6 +16,10 @@ BASE_API_URL = LOGIN_URL.split("/#/")
 TEST_USER = os.getenv("TEST_USERNAME")
 TEST_PASS = os.getenv("TEST_PASSWORD")
 
+# FETCH FROM .ENV: Dynamic host and port parameters
+ZAP_HOST = os.getenv("ZAP_PROXY_HOST")
+ZAP_PORT = os.getenv("ZAP_PROXY_PORT")
+
 def test_basket_idor_vulnerability():
     print("[*] Initializing automated browser instance via native ARM64 Chromium driver...")
     options = webdriver.ChromeOptions()
@@ -23,9 +27,9 @@ def test_basket_idor_vulnerability():
     options.add_argument("--disable-dev-shm-usage")
     options.add_argument("--incognito")
     
-    # Route through the local ZAP proxy port tracker
-    PROXY_SERVER = "127.0.0.1:8080"
-    options.add_argument(f"--proxy-server=http://{PROXY_SERVER}")
+    # DYNAMIC CONFIGURATION: No hardcoded proxy settings here
+    PROXY_STRING = f"http://{ZAP_HOST}:{ZAP_PORT}"
+    options.add_argument(f"--proxy-server={PROXY_STRING}")
     options.add_argument("--ignore-certificate-errors")
     
     chrome_driver_path = "/usr/bin/chromedriver"
